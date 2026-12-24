@@ -99,18 +99,26 @@ APK 和 `SHA256SUMS.txt` 作为运行的 Artifacts 保留 30 天。推送 `v*` �
 
 ### 配置签名（只需一次）
 
-1. 在自己电脑上生成 keystore（请妥善保管，丢了以后就没法给已安装的版本升级）：
+最省事的办法：在自己电脑上（装好 [GitHub CLI](https://cli.github.com) 并 `gh auth login`，有 JDK 的 `keytool`）运行
+
+```bash
+git clone https://github.com/Chenfyuan/wearclash && cd wearclash
+./scripts/setup-signing.sh
+```
+
+脚本会让你在终端里设一个密码，生成 `~/wearclash-release.jks`，把四个 Secrets 写进仓库，最后可以顺手触发一次打包。
+密码不保存、不打印，签名私钥只以加密 Secret 的形式上传。**请备份好 keystore 和密码**，丢了以后就没法给已安装的版本升级。
+
+也可以手动配置：
+
+1. 生成 keystore：
 
    ```bash
-   keytool -genkeypair -v -keystore wearclash-release.jks -alias wearclash \
+   keytool -genkeypair -v -keystore wearclash-release.jks -storetype PKCS12 -alias wearclash \
      -keyalg RSA -keysize 4096 -validity 10000
    ```
 
-2. 转成 base64：
-
-   ```bash
-   base64 -w0 wearclash-release.jks > keystore.b64     # macOS 用：base64 -i wearclash-release.jks -o keystore.b64
-   ```
+2. 转成 base64：`base64 < wearclash-release.jks | tr -d '\n' > keystore.b64`
 
 3. 打开仓库 **Settings → Secrets and variables → Actions → New repository secret**，添加四个：
 
@@ -118,10 +126,10 @@ APK 和 `SHA256SUMS.txt` 作为运行的 Artifacts 保留 30 天。推送 `v*` �
    |---|---|
    | `WEARCLASH_KEYSTORE_BASE64` | `keystore.b64` 文件的全部内容 |
    | `WEARCLASH_KEYSTORE_PASSWORD` | keystore 密码 |
-   | `WEARCLASH_KEY_ALIAS` | `wearclash`（上面 `-alias` 填的值） |
-   | `WEARCLASH_KEY_PASSWORD` | key 密码（没单独设就和 keystore 密码一样） |
+   | `WEARCLASH_KEY_ALIAS` | `wearclash` |
+   | `WEARCLASH_KEY_PASSWORD` | 和 keystore 密码相同（PKCS12 格式） |
 
-4. 到 Actions 里手动运行一次 Build，或推一个提交，产物就是签好名的 `wearclash-*-arm64.apk`。
+4. 到 Actions 里手动运行一次 Build，产物就是签好名的 `wearclash-*-arm64.apk`。
 
 本地打签名包：设置环境变量 `WEARCLASH_KEYSTORE_FILE`（keystore 路径）和上面三个密码变量后运行 `./gradlew :app:assembleRelease`。
 
@@ -152,6 +160,7 @@ app/src/main/kotlin/io/github/wearclash/
   ui/                     Screens.kt（只画界面）、WearClashUi.kt（接状态）、ToggleActivity
 app/src/test/             Paparazzi 截图测试
 scripts/build-core.sh     用 gomobile 编内核
+scripts/setup-signing.sh  一次性配置正式包签名
 scripts/export-screenshots.py   整理截图
 .github/workflows/        自动测试和打包
 ```
