@@ -1,0 +1,44 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 缩到 0.7，整个图形落在启动器圆形可见区域（直径 72）里，星星不被裁掉 -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7">
+    <!-- 光晕 -->
+    <path android:pathData="M54,56m-30,0a30,30 0,1 1,60 0a30,30 0,1 1,-60 0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="54" android:centerY="56" android:gradientRadius="30">
+                <item android:offset="0" android:color="#59FF4D8D" />
+                <item android:offset="1" android:color="#00FF4D8D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 右半 V（先画，压在下面） -->
+    <path android:pathData="M54,47L64.5,69L75,39" android:strokeWidth="8.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="54" android:startY="70" android:endX="75" android:endY="38">
+                <item android:offset="0" android:color="#FFFF3D7F" />
+                <item android:offset="1" android:color="#FF8B5CFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 左半 V -->
+    <path android:pathData="M33,39L43.5,69L54,47" android:strokeWidth="8.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="33" android:startY="38" android:endX="54" android:endY="70">
+                <item android:offset="0" android:color="#FFFFB547" />
+                <item android:offset="1" android:color="#FFFF3D7F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 高光细线 -->
+    <path android:pathData="M34.5,38.5L42.5,62" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:strokeColor="#73FFFFFF" android:fillColor="#00000000" />
+    <path android:pathData="M66,63L73.5,41" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:strokeColor="#59FFFFFF" android:fillColor="#00000000" />
+    <!-- 四角星 -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M78,27C78.6,30.4 79.6,31.4 83,32C79.6,32.6 78.6,33.6 78,37C77.4,33.6 76.4,32.6 73,32C76.4,31.4 77.4,30.4 78,27Z" />
+    </group>
+</vector>

@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.apk
+*.jks
+*.keystore
+# 内核 AAR 由 scripts/build-core.sh 生成，CI 里现编
+app/libs/
+app/src/test/snapshots/
+dist/

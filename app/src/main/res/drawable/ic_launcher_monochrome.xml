@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 缩到 0.7，整个图形落在启动器圆形可见区域（直径 72）里，星星不被裁掉 -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7">
+    <path android:pathData="M33,39L43.5,69L54,47L64.5,69L75,39" android:strokeWidth="8.5" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M78,27C78.6,30.4 79.6,31.4 83,32C79.6,32.6 78.6,33.6 78,37C77.4,33.6 76.4,32.6 73,32C76.4,31.4 77.4,30.4 78,27Z" />
+    </group>
+</vector>
