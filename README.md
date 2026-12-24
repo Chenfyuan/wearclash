@@ -8,7 +8,7 @@
 
 [![Build](https://github.com/Chenfyuan/wearclash/actions/workflows/build.yml/badge.svg)](https://github.com/Chenfyuan/wearclash/actions/workflows/build.yml)
 ![Wear OS 3+](https://img.shields.io/badge/Wear%20OS-3%2B-4285F4)
-![arm64](https://img.shields.io/badge/ABI-arm64--v8a-555)
+![ABI](https://img.shields.io/badge/ABI-armeabi--v7a%20%7C%20arm64--v8a-555)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 </div>
@@ -35,14 +35,22 @@ WearClash 是专门给 Wear OS 手表做的代理客户端。内核用 [mihomo](
 
 ## 安装
 
-1. 到 [Actions](https://github.com/Chenfyuan/wearclash/actions/workflows/build.yml) 里最新一次成功的运行下载 `wearclash-*-arm64.apk`；打了版本标签后也会出现在 [Releases](https://github.com/Chenfyuan/wearclash/releases)。
+1. 到 [Releases](https://github.com/Chenfyuan/wearclash/releases) 下载 APK（每次推到 main 的构建在 [Actions](https://github.com/Chenfyuan/wearclash/actions/workflows/build.yml) 的 Artifacts 里）。有三个包，**不确定就下 `universal`**：
+
+   | 文件 | 适用 | 大小 |
+   |---|---|---|
+   | `wearclash-*-universal.apk` | 所有手表（两种内核都带） | 约 50 MB |
+   | `wearclash-*-armeabi-v7a.apk` | 跑 32 位系统的手表（很多 Wear OS 表虽然是 64 位芯片，系统却是 32 位） | 约 27 MB |
+   | `wearclash-*-arm64-v8a.apk` | 跑 64 位系统的手表 | 约 27 MB |
+
+   查手表是哪种：连上 adb 后运行 `adb shell getprop ro.product.cpu.abilist`，结果里有 `arm64-v8a` 就能用 64 位包，只有 `armeabi-v7a,armeabi` 就用 32 位包。
 2. 手表打开开发者选项：**设置 → 系统 → 关于 → 版本信息**，连点「版本号」7 次；然后在 **开发者选项** 里打开「ADB 调试」和「无线调试」。
 3. 电脑上（需要 [platform-tools](https://developer.android.com/tools/releases/platform-tools)）：
 
    ```bash
    adb pair 手表IP:配对端口          # 输入手表「使用配对码配对设备」里显示的配对码
    adb connect 手表IP:无线调试端口     # 「无线调试」主页面上的端口，和配对端口不同
-   adb install -r wearclash-*-arm64.apk
+   adb install -r wearclash-0.1.1-universal.apk      # 换成你下载的文件名
    ```
 
    老一些的 Wear OS 3 手表没有配对码，直接 `adb connect 手表IP:5555`，手表上点允许。
@@ -54,7 +62,7 @@ WearClash 是专门给 Wear OS 手表做的代理客户端。内核用 [mihomo](
 
 | 部分 | 做法 |
 |---|---|
-| 内核 | mihomo（Go），`core/` 是一层薄封装，用 gomobile 编成 AAR（只编 arm64） |
+| 内核 | mihomo（Go），`core/` 是一层薄封装，用 gomobile 编成 AAR（armeabi-v7a 和 arm64-v8a 两种） |
 | 接管流量 | Android `VpnService` 建 tun（198.18.0.1/30），把 fd 交给 mihomo 的 gvisor 协议栈 |
 | DNS | 系统 DNS 指向 198.18.0.2，被 mihomo 劫持成 fake-ip，规则里能按域名分流 |
 | 防回环 | 应用自己被排除在 VPN 外（`addDisallowedApplication`），内核连代理服务器、下载订阅都直接走手表网络 |
@@ -129,14 +137,14 @@ git clone https://github.com/Chenfyuan/wearclash && cd wearclash
    | `WEARCLASH_KEY_ALIAS` | `wearclash` |
    | `WEARCLASH_KEY_PASSWORD` | 和 keystore 密码相同（PKCS12 格式） |
 
-4. 到 Actions 里手动运行一次 Build，产物就是签好名的 `wearclash-*-arm64.apk`。
+4. 到 Actions 里手动运行一次 Build，产物就是签好名的 `wearclash-*-{universal,armeabi-v7a,arm64-v8a}.apk`。
 
 本地打签名包：设置环境变量 `WEARCLASH_KEYSTORE_FILE`（keystore 路径）和上面三个密码变量后运行 `./gradlew :app:assembleRelease`。
 
 ## 现在的限制
 
 - 还没在真手表上长时间跑过，欢迎提 Issue 反馈机型和问题。
-- 只有 arm64，极少数 32 位老手表装不上。
+- 只支持 ARM 手表（armeabi-v7a / arm64-v8a），不支持 x86 模拟器。
 - 订阅必须是 Clash / mihomo 的 YAML 格式；`vmess://`、`ss://` 链接或 base64 列表还不支持。下载时 User-Agent 带 `clash.meta`，多数机场会因此返回 Clash 格式。
 - 配置里有 `GEOIP` 规则时，第一次导入会从 GitHub 下载 GeoIP 数据库，手表连不上 GitHub 会导入失败。
 - 扫码导入要求手机和手表在同一个 Wi‑Fi；手表走手机蓝牙上网时请用「在手表上输入链接」。

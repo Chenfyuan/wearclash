@@ -15,12 +15,21 @@ android {
         targetSdk = 35
         // CI 打包时用 -PversionCode / -PversionName 覆盖（见 .github/workflows/build.yml）
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
-        versionName = (project.findProperty("versionName") as String?) ?: "0.1.0"
-        // 内核只编了 arm64，市面上的 Wear OS 3+ 手表基本都是 arm64。
-        ndk { abiFilters += "arm64-v8a" }
+        versionName = (project.findProperty("versionName") as String?) ?: "0.1.1"
     }
 
     buildFeatures { compose = true }
+
+    // 很多 Wear OS 手表虽然是 64 位芯片，系统却跑 32 位（armeabi-v7a），所以两种都带。
+    // 除了同时带两种的 universal 包，还按架构各出一个小一点的包。
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a")
+            isUniversalApk = true
+        }
+    }
 
     // 正式包签名：从环境变量读 keystore，仓库里不放任何密钥。
     // 没配这些变量时 release 包不签名（app-release-unsigned.apk），不能直接安装。
@@ -55,7 +64,11 @@ android {
 
     packaging {
         // 内核 .so 解压后约 70 MB，压缩打包能把 APK 缩到 30 MB 以内，侧载更快
-        jniLibs { useLegacyPackaging = true }
+        jniLibs {
+            useLegacyPackaging = true
+            // 内核只有 ARM 版，别让依赖里的 x86 库把包标成支持 x86
+            excludes += listOf("lib/x86/**", "lib/x86_64/**")
+        }
     }
 }
 
