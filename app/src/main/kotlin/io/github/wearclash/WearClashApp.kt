@@ -9,6 +9,8 @@ import java.io.File
 class WearClashApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
+        Core.setCrashFile(CrashLog.goFile(this).absolutePath)
         Core.setHome(File(filesDir, "mihomo").absolutePath)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(

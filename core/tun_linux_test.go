@@ -2,7 +2,8 @@
 
 // 在 Linux 上模拟 Android 的用法：自己开 tun 拿到 fd，交给 Start，验证流量和 DNS
 // 真的经过 mihomo。需要 root 和 /dev/net/tun：
-//   go test -tags "with_gvisor tuntest" -run TestTunFD -v .
+//
+//	go test -tags "with_gvisor tuntest" -run TestTunFD -v .
 package core
 
 import (

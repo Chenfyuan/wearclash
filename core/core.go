@@ -55,11 +55,41 @@ func SetHome(dir string) {
 	debug.SetGCPercent(50)
 }
 
+var crashFile *os.File
+
+// SetCrashFile 让 Go 运行时崩溃（panic、fatal error）时把堆栈写进这个文件，
+// 应用下次启动时可以读出来给用户看，不用连 adb 抓日志。
+func SetCrashFile(path string) string {
+	mu.Lock()
+	defer mu.Unlock()
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return err.Error()
+	}
+	if err := debug.SetCrashOutput(f, debug.CrashOptions{}); err != nil {
+		_ = f.Close()
+		return err.Error()
+	}
+	if crashFile != nil {
+		_ = crashFile.Close()
+	}
+	crashFile = f
+	return ""
+}
+
+// guard 把导出函数里的 panic 变成错误信息返回给界面，而不是让整个应用闪退。
+func guard(out *string) {
+	if r := recover(); r != nil {
+		*out = fmt.Sprintf("内核出错：%v\n%s", r, debug.Stack())
+	}
+}
+
 // Version 返回内核版本。
 func Version() string { return C.Version }
 
 // Validate 只解析不启动，返回空串表示配置可用，否则返回错误信息。
-func Validate(raw string) string {
+func Validate(raw string) (out string) {
+	defer guard(&out)
 	buf, err := prepare([]byte(raw), 0)
 	if err != nil {
 		return err.Error()
@@ -71,9 +101,10 @@ func Validate(raw string) string {
 }
 
 // Start 用给定配置和 tun 文件描述符启动内核。返回空串表示成功。
-func Start(raw string, fd int) string {
+func Start(raw string, fd int) (out string) {
 	mu.Lock()
 	defer mu.Unlock()
+	defer guard(&out)
 	if homeDir == "" {
 		return "home dir not set"
 	}
@@ -190,7 +221,8 @@ func lastDelay(p C.Proxy) int {
 }
 
 // Select 在 Selector 组里选中节点，并记到缓存里，下次启动还是它。
-func Select(group, name string) string {
+func Select(group, name string) (out string) {
+	defer guard(&out)
 	p, ok := tunnel.Proxies()[group]
 	if !ok {
 		return "group not found"

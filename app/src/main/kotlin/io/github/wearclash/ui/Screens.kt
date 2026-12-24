@@ -70,6 +70,7 @@ data class HomeModel(
     val refreshing: Boolean = false,
     val traffic: String? = null,
     val coreVersion: String,
+    val hasCrash: Boolean = false,
 )
 
 @Composable
@@ -79,10 +80,22 @@ fun HomeContent(
     onNodes: () -> Unit = {},
     onImport: () -> Unit = {},
     onRefresh: () -> Unit = {},
+    onCrash: () -> Unit = {},
     state: ScalingLazyListState = rememberScalingLazyListState(initialCenterItemIndex = 0),
 ) {
     ListScreen(state) {
         item { ListHeader { Text("WearClash") } }
+        if (m.hasCrash) {
+            item {
+                Chip(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onCrash,
+                    label = { Text("上次闪退了") },
+                    secondaryLabel = { Text("点开看原因") },
+                    colors = ChipDefaults.chipColors(backgroundColor = MaterialTheme.colors.error.copy(alpha = 0.35f)),
+                )
+            }
+        }
         item {
             val on = m.phase == Phase.Running || m.phase == Phase.Starting
             ToggleChip(
@@ -108,7 +121,7 @@ fun HomeContent(
             item {
                 Text(
                     "启动失败：$e", color = MaterialTheme.colors.error, textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.caption2, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.caption2, maxLines = 12, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -280,6 +293,35 @@ fun ImportContent(
             Text(
                 "导入后要重新连接才会生效", style = MaterialTheme.typography.caption3,
                 color = MaterialTheme.colors.onSurfaceVariant, textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+fun CrashContent(
+    text: String,
+    onClear: () -> Unit = {},
+    state: ScalingLazyListState = rememberScalingLazyListState(initialCenterItemIndex = 0),
+) {
+    ListScreen(state) {
+        item { ListHeader { Text("闪退原因") } }
+        item {
+            Text(
+                "截图发给开发者，或者用 adb 抓日志", textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.caption2,
+            )
+        }
+        // 分段显示，长文本在手表上一个 item 里放不下
+        items(text.chunked(400)) { part ->
+            Text(part, style = MaterialTheme.typography.caption3, modifier = Modifier.fillMaxWidth())
+        }
+        item {
+            Chip(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onClear,
+                label = { Text("清除记录") },
+                colors = ChipDefaults.secondaryChipColors(),
             )
         }
     }

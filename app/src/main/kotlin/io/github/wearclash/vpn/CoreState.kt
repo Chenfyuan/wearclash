@@ -19,5 +19,10 @@ object CoreState {
         if (err != null) _error.value = err
     }
 
+    /** 界面或磁贴在启动服务之前就失败时，用它把原因显示到首页。 */
+    fun reportError(msg: String) {
+        _error.value = msg
+    }
+
     val isOn: Boolean get() = _phase.value == Phase.Running || _phase.value == Phase.Starting
 }

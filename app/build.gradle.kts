@@ -15,7 +15,7 @@ android {
         targetSdk = 35
         // CI 打包时用 -PversionCode / -PversionName 覆盖（见 .github/workflows/build.yml）
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
-        versionName = (project.findProperty("versionName") as String?) ?: "0.1.1"
+        versionName = (project.findProperty("versionName") as String?) ?: "0.1.2"
     }
 
     buildFeatures { compose = true }

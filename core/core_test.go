@@ -20,6 +20,9 @@ rules:
 
 func TestFlow(t *testing.T) {
 	SetHome(t.TempDir())
+	if e := SetCrashFile(t.TempDir() + "/go.txt"); e != "" {
+		t.Fatal(e)
+	}
 	if e := Validate("foo: [1"); e == "" {
 		t.Fatal("bad yaml should fail")
 	}

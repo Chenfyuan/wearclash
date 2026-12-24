@@ -41,10 +41,17 @@ class ClashVpnService : VpnService() {
     private fun startCore() {
         if (CoreState.isOn) return
         CoreState.set(Phase.Starting)
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFY_ID, notification("正在连接…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(NOTIFY_ID, notification("正在连接…"))
+        val fg = runCatching {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIFY_ID, notification("正在连接…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(NOTIFY_ID, notification("正在连接…"))
+            }
+        }
+        if (fg.isFailure) {
+            CoreState.set(Phase.Stopped, "前台服务启动失败：${fg.exceptionOrNull()}")
+            stopSelf()
+            return
         }
         ClashTileService.refresh(this)
         scope.launch {
@@ -143,7 +150,9 @@ class ClashVpnService : VpnService() {
 
         /** 调用前要先确认 VpnService.prepare() 返回 null。 */
         fun start(ctx: Context) {
-            ctx.startForegroundService(Intent(ctx, ClashVpnService::class.java).setAction(ACTION_START))
+            runCatching {
+                ctx.startForegroundService(Intent(ctx, ClashVpnService::class.java).setAction(ACTION_START))
+            }.onFailure { CoreState.reportError("代理服务启动失败：$it") }
         }
 
         fun stop(ctx: Context) {

@@ -58,6 +58,7 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import androidx.wear.input.RemoteInputIntentHelper
+import io.github.wearclash.CrashLog
 import io.github.wearclash.core.Core
 import io.github.wearclash.profile.ImportServer
 import io.github.wearclash.profile.ProfileStore
@@ -78,13 +79,19 @@ fun WearClashUi(initialAction: String?) {
             if (it.resultCode == Activity.RESULT_OK) ClashVpnService.start(ctx)
             else toast(ctx, "没有授予 VPN 权限")
         }
-        val requestStart: () -> Unit = {
+        val requestStart: () -> Unit = requestStart@{
             if (!ProfileStore.hasProfile(ctx)) {
                 toast(ctx, "先导入配置")
                 nav.navigate("import")
             } else {
-                val i = VpnService.prepare(ctx)
-                if (i != null) vpnLauncher.launch(i) else ClashVpnService.start(ctx)
+                val i = runCatching { VpnService.prepare(ctx) }
+                    .getOrElse { CoreState.reportError("系统拒绝了 VPN：$it"); return@requestStart }
+                if (i == null) {
+                    ClashVpnService.start(ctx)
+                } else {
+                    // 有些 Wear OS 手表没有系统的 VPN 授权弹窗，直接打开会闪退
+                    runCatching { vpnLauncher.launch(i) }.onFailure { CoreState.reportError(NO_VPN_DIALOG) }
+                }
             }
         }
         LaunchedEffect(Unit) {
@@ -100,6 +107,7 @@ fun WearClashUi(initialAction: String?) {
                 GroupScreen(Uri.decode(entry.arguments?.getString("name").orEmpty()))
             }
             composable("import") { ImportScreen(onImported = { profileVersion++ }) }
+            composable("crash") { CrashScreen(onCleared = { profileVersion++; nav.popBackStack() }) }
         }
     }
 }
@@ -134,13 +142,15 @@ private fun HomeScreen(nav: NavHostController, profileVersion: Int, requestStart
     val hasUrl = remember(profileVersion) { ProfileStore.subscriptionUrl(ctx) != null }
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val hasCrash = remember(profileVersion) { CrashLog.read(ctx) != null }
 
     HomeContent(
         m = HomeModel(
             phase = phase, error = error, hasProfile = hasProfile, current = current,
             profileLabel = profileLabel, hasUrl = hasUrl, refreshing = refreshing,
-            traffic = traffic, coreVersion = remember { Core.version() },
+            traffic = traffic, coreVersion = remember { Core.version() }, hasCrash = hasCrash,
         ),
+        onCrash = { nav.navigate("crash") },
         onToggle = { if (it) requestStart() else ClashVpnService.stop(ctx) },
         onNodes = { nav.navigate("groups") },
         onImport = { nav.navigate("import") },
@@ -153,6 +163,13 @@ private fun HomeScreen(nav: NavHostController, profileVersion: Int, requestStart
             }
         },
     )
+}
+
+@Composable
+private fun CrashScreen(onCleared: () -> Unit) {
+    val ctx = LocalContext.current
+    val text = remember { CrashLog.read(ctx).orEmpty() }
+    CrashContent(text = text, onClear = { CrashLog.clear(ctx); onCleared() })
 }
 
 @Composable
@@ -227,6 +244,9 @@ private fun ImportScreen(onImported: () -> Unit) {
         },
     )
 }
+
+private const val NO_VPN_DIALOG =
+    "这块手表没有系统的 VPN 授权弹窗。用电脑连上手表运行：adb shell appops set io.github.wearclash ACTIVATE_VPN allow ，再打开代理"
 
 private fun toast(ctx: Context, s: String) = Toast.makeText(ctx, s, Toast.LENGTH_SHORT).show()
 
